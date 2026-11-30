@@ -23,42 +23,168 @@
 \definecolor{dark}{HTML}{83B02F}
 \definecolor{light}{HTML}{e1f0c7}
 
-% Code chunk styling: light adaptation of the supplied Hate of Nature palette.
-% Lime identifiers, copper functions, gold strings, violet constants, magenta keywords,
-% and rose punctuation on the original warm cream background.
-\definecolor{codeforeground}{HTML}{6D9F18}
-\definecolor{codecomment}{HTML}{7D8D58}
-\definecolor{codepink}{HTML}{DF1964}
-\definecolor{codepunctuation}{HTML}{D75A80}
-\definecolor{codegold}{HTML}{A38B13}
-\definecolor{codecopper}{HTML}{C47732}
-\definecolor{codepurple}{HTML}{9363CC}
+% Code chunk styling: Hate of Nature, light (PDF) variant.
+% Same roles as the RStudio theme (config/rstudio/themes/hate-of-nature.rstheme),
+% darkened for the warm cream page. Every colour is at least 4:1 on #FCF9EC.
+%
+%   identifiers         codeforeground   objects, variables
+%   function calls      codefunction     mean(), dplyr::filter()  (copper)
+%   keywords            codekeyword      if for function \  + return stop library ...
+%   operators           codeoperator     <- |> %>% %in% + == $ @ ~ ::
+%   named arguments     codeforeground   data = , weights =  (italic)
+%   strings             codestring
+%   numbers, constants  codevalue        2.5, 10L, 3i ; TRUE NULL NA Inf (bold)
+%   comments            codecomment      italic; roxygen @tags and # Section ---- stand out
+%   brackets            rainbow by nesting depth, matching RStudio's rainbow parentheses
+%   , ;                 codepunctuation
+\definecolor{codeforeground}{HTML}{4E7A0C}
+\definecolor{codefunction}{HTML}{A8500A}
+\definecolor{codekeyword}{HTML}{C8135A}
+\definecolor{codeoperator}{HTML}{B23E6A}
+\definecolor{codestring}{HTML}{8A6F00}
+\definecolor{codevalue}{HTML}{7A4CC0}
+\definecolor{codecomment}{HTML}{6F7F4A}
+\definecolor{codesection}{HTML}{3F6A00}
+\definecolor{codepunctuation}{HTML}{7F8F5E}
+\definecolor{codeparen0}{HTML}{556B2F}
+\definecolor{codeparen1}{HTML}{8A6F00}
+\definecolor{codeparen2}{HTML}{B23E6A}
+\definecolor{codeparen3}{HTML}{A8500A}
+\definecolor{codeparen4}{HTML}{7A4CC0}
+\definecolor{codeparen5}{HTML}{4E7A0C}
+\definecolor{codeparen6}{HTML}{6B6A12}
+% Kept for documents that referenced the previous names.
 \colorlet{codegreen}{codeforeground}
+\colorlet{codepink}{codekeyword}
+\colorlet{codegold}{codestring}
+\colorlet{codepurple}{codevalue}
+\colorlet{codecopper}{codefunction}
 
-% Pandoc keeps R brackets inside NormalTok. Color those marks
-% separately without changing identifiers, whitespace, or escaped characters.
 \ExplSyntaxOn
-\cs_new_protected:Npn \CodeNormalToken #1
+% Rainbow brackets: depth is tracked at typeset time, so nesting carries
+% across tokens and lines. Reset at the start of every code block.
+\int_new:N \g__hon_paren_depth_int
+\cs_new_protected:Npn \HoNResetParens { \int_gzero:N \g__hon_paren_depth_int }
+\cs_new_protected:Npn \__hon_paren_color:
+  { \color{codeparen\int_eval:n { \int_mod:nn { \g__hon_paren_depth_int } { 7 } }} }
+\cs_new_protected:Npn \HoNOpen #1
+  { { \__hon_paren_color: #1 } \int_gincr:N \g__hon_paren_depth_int }
+\cs_new_protected:Npn \HoNClose #1
+  {
+    \int_compare:nNnT { \g__hon_paren_depth_int } > { 0 }
+      { \int_gdecr:N \g__hon_paren_depth_int }
+    { \__hon_paren_color: #1 }
+  }
+
+% Pandoc leaves brackets, commas and identifiers together in NormalTok.
+\cs_new_protected:Npn \CodeNormalToken #1 { \CodeNormalTokenIn { codeforeground } {#1} }
+\cs_new_protected:Npn \CodeNormalTokenIn #1 #2
   {
     \group_begin:
-    \tl_set:Nn \l_tmpa_tl {#1}
-    \tl_replace_all:Nnn \l_tmpa_tl {(} {{\textcolor{codepunctuation}{(}}}
-    \tl_replace_all:Nnn \l_tmpa_tl {)} {{\textcolor{codepunctuation}{)}}}
-    \tl_replace_all:Nnn \l_tmpa_tl {[} {{\textcolor{codepunctuation}{[}}}
-    \tl_replace_all:Nnn \l_tmpa_tl {]} {{\textcolor{codepunctuation}{]}}}
-    \tl_replace_all:Nnn \l_tmpa_tl {\{} {{\textcolor{codepunctuation}{\{}}}
-    \tl_replace_all:Nnn \l_tmpa_tl {\}} {{\textcolor{codepunctuation}{\}}}}
-    \textcolor{codeforeground}{\tl_use:N \l_tmpa_tl}
+    \tl_set:Nn \l_tmpa_tl {#2}
+    \tl_replace_all:Nnn \l_tmpa_tl { ( } { \HoNOpen  { ( } }
+    \tl_replace_all:Nnn \l_tmpa_tl { [ } { \HoNOpen  { [ } }
+    \tl_replace_all:Nnn \l_tmpa_tl { \{ } { \HoNOpen  { \{ } }
+    \tl_replace_all:Nnn \l_tmpa_tl { ) } { \HoNClose { ) } }
+    \tl_replace_all:Nnn \l_tmpa_tl { ] } { \HoNClose { ] } }
+    \tl_replace_all:Nnn \l_tmpa_tl { \} } { \HoNClose { \} } }
+    \tl_replace_all:Nnn \l_tmpa_tl { , } { { \color{codepunctuation} , } }
+    \tl_replace_all:Nnn \l_tmpa_tl { ; } { { \color{codepunctuation} ; } }
+    \textcolor{#1}{ \tl_use:N \l_tmpa_tl }
     \group_end:
+  }
+
+% Function definitions: the name in `name <- function(...)` gets the function
+% colour. Pandoc emits  \NormalTok{name }\OtherTok{<-} \ControlFlowTok{function},
+% so NormalTok looks ahead: an assignment, any verbatim (active) spaces, then
+% `function`. Everything it reads is put back unchanged.
+\tl_new:N \l__hon_name_tl
+\tl_new:N \l__hon_assign_tl
+\tl_new:N \l__hon_gap_tl
+\cs_new_protected:Npn \HoNNormalTok #1
+  {
+    \tl_set:Nn \l__hon_name_tl {#1}
+    \peek_meaning:NTF \OtherTok
+      { \__hon_take_assign:Nn }
+      { \CodeNormalToken {#1} }
+  }
+\cs_new_protected:Npn \__hon_take_assign:Nn #1 #2
+  {
+    \tl_set:Nn \l__hon_assign_tl {#2}
+    \tl_clear:N \l__hon_gap_tl
+    \__hon_scan_gap:
+  }
+\cs_new_protected:Npn \__hon_scan_gap:
+  {
+    \peek_meaning:NTF \ControlFlowTok
+      { \__hon_take_keyword:Nn }
+      {
+        \peek_catcode:NTF \c_group_begin_token
+          { \__hon_emit:n { codeforeground } }
+          {
+            \peek_charcode:NTF \c_space_token
+              { \__hon_take_space:N }
+              { \__hon_emit:n { codeforeground } }
+          }
+      }
+  }
+\cs_new_protected:Npn \__hon_take_space:N #1
+  { \tl_put_right:Nn \l__hon_gap_tl {#1} \__hon_scan_gap: }
+\cs_new_protected:Npn \__hon_emit:n #1
+  {
+    \CodeNormalTokenIn {#1} { \tl_use:N \l__hon_name_tl }
+    \exp_args:NV \OtherTok \l__hon_assign_tl
+    \tl_use:N \l__hon_gap_tl
+  }
+\cs_new_protected:Npn \__hon_take_keyword:Nn #1 #2
+  {
+    \str_if_eq:nnTF {#2} { function }
+      {
+        \bool_lazy_any:nTF
+          {
+            { \str_if_eq_p:Vn \l__hon_assign_tl { \textless{}{-} } }
+            { \str_if_eq_p:Vn \l__hon_assign_tl { \textless{}\textless{}{-} } }
+            { \str_if_eq_p:Vn \l__hon_assign_tl { = } }
+          }
+          { \__hon_emit:n { codefunction } }
+          { \__hon_emit:n { codeforeground } }
+      }
+      { \__hon_emit:n { codeforeground } }
+    \ControlFlowTok {#2}
+  }
+
+% Pandoc marks every call as FunctionTok. RStudio treats these calls as
+% keywords, so the PDF does too.
+\clist_const:Nn \c__hon_special_calls_clist
+  {
+    return, switch, try, tryCatch, stop, warning, message, require, library,
+    attach, detach, source, setMethod, setGeneric, setGroupGeneric, setClass,
+    setRefClass, R6Class, UseMethod, NextMethod
   }
 \cs_new_protected:Npn \CodeFunctionToken #1
   {
-    \str_case:nnF {#1}
+    \tl_set:Nn \l_tmpb_tl {#1}
+    \clist_if_in:NVTF \c__hon_special_calls_clist \l_tmpb_tl
+      { \textcolor{codekeyword}{#1} }
+      { \textcolor{codefunction}{#1} }
+  }
+
+% Comments: roxygen (#') tags in bold value colour, `# Title ----` section
+% headers in bold green, TODO/FIXME in bold keyword colour.
+\cs_new_protected:Npn \CodeCommentToken #1
+  {
+    \tl_set:Nn \l_tmpa_tl {#1}
+    \regex_match:nnTF { \{\-\}\{\-\}\{\-\}\{\-\} \s* \Z } {#1}
+      { \textcolor{codesection}{ \textbf{#1} } }
       {
-        {stop}{\textcolor{codepink}{#1}}
-        {return}{\textcolor{codepink}{#1}}
+        \regex_replace_all:nnN { (@[A-Za-z]+) }
+          { \c{textbf} \cB\{ \c{textcolor} \cB\{ codevalue \cE\} \cB\{ \1 \cE\} \cE\} }
+          \l_tmpa_tl
+        \regex_replace_all:nnN { (TODO|FIXME) }
+          { \c{textbf} \cB\{ \c{textcolor} \cB\{ codekeyword \cE\} \cB\{ \1 \cE\} \cE\} }
+          \l_tmpa_tl
+        \textcolor{codecomment}{ \textit{ \tl_use:N \l_tmpa_tl } }
       }
-      {\textcolor{codecopper}{#1}}
   }
 \ExplSyntaxOff
 
@@ -67,40 +193,41 @@
   \definecolor{shadecolor}{RGB}{252,249,236}%
   \@ifundefined{RecustomVerbatimEnvironment}{}{%
     \@ifundefined{Highlighting}{}{%
-      \RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\footnotesize,formatcom=\color{codeforeground}}%
+      \RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\footnotesize,formatcom=\color{codeforeground}\HoNResetParens}%
     }%
   }%
-  \@ifundefined{NormalTok}{}{\renewcommand{\NormalTok}[1]{\CodeNormalToken{#1}}}%
-  \@ifundefined{KeywordTok}{}{\renewcommand{\KeywordTok}[1]{\textcolor{codepink}{#1}}}%
-  \@ifundefined{ControlFlowTok}{}{\renewcommand{\ControlFlowTok}[1]{\textcolor{codepink}{#1}}}%
-  \@ifundefined{DataTypeTok}{}{\renewcommand{\DataTypeTok}[1]{\textcolor{codegreen}{#1}}}%
+  \@ifundefined{NormalTok}{}{\renewcommand{\NormalTok}[1]{\HoNNormalTok{#1}}}%
   \@ifundefined{FunctionTok}{}{\renewcommand{\FunctionTok}[1]{\CodeFunctionToken{#1}}}%
-  \@ifundefined{BuiltInTok}{}{\renewcommand{\BuiltInTok}[1]{\textcolor{codegreen}{#1}}}%
-  \@ifundefined{ExtensionTok}{}{\renewcommand{\ExtensionTok}[1]{\textcolor{codegreen}{#1}}}%
-  \@ifundefined{ImportTok}{}{\renewcommand{\ImportTok}[1]{\textcolor{codegreen}{#1}}}%
-  \@ifundefined{VariableTok}{}{\renewcommand{\VariableTok}[1]{\textcolor{codegreen}{#1}}}%
-  \@ifundefined{AttributeTok}{}{\renewcommand{\AttributeTok}[1]{\textcolor{codegreen}{#1}}}%
-  \@ifundefined{OperatorTok}{}{\renewcommand{\OperatorTok}[1]{\textcolor{codegreen}{#1}}}%
-  \@ifundefined{OtherTok}{}{\renewcommand{\OtherTok}[1]{\textcolor{codegreen}{#1}}}%
-  \@ifundefined{SpecialCharTok}{}{\renewcommand{\SpecialCharTok}[1]{\textcolor{codegreen}{#1}}}%
-  \@ifundefined{StringTok}{}{\renewcommand{\StringTok}[1]{\textcolor{codegold}{#1}}}%
-  \@ifundefined{CharTok}{}{\renewcommand{\CharTok}[1]{\textcolor{codegold}{#1}}}%
-  \@ifundefined{VerbatimStringTok}{}{\renewcommand{\VerbatimStringTok}[1]{\textcolor{codegold}{#1}}}%
-  \@ifundefined{SpecialStringTok}{}{\renewcommand{\SpecialStringTok}[1]{\textcolor{codegold}{#1}}}%
-  \@ifundefined{DecValTok}{}{\renewcommand{\DecValTok}[1]{\textcolor{codepurple}{\textbf{#1}}}}%
-  \@ifundefined{FloatTok}{}{\renewcommand{\FloatTok}[1]{\textcolor{codepurple}{\textbf{#1}}}}%
-  \@ifundefined{BaseNTok}{}{\renewcommand{\BaseNTok}[1]{\textcolor{codepurple}{\textbf{#1}}}}%
-  \@ifundefined{ConstantTok}{}{\renewcommand{\ConstantTok}[1]{\textcolor{codepurple}{\textbf{#1}}}}%
-  \@ifundefined{CommentTok}{}{\renewcommand{\CommentTok}[1]{\textcolor{codecomment}{#1}}}%
-  \@ifundefined{CommentVarTok}{}{\renewcommand{\CommentVarTok}[1]{\textcolor{codecomment}{#1}}}%
-  \@ifundefined{DocumentationTok}{}{\renewcommand{\DocumentationTok}[1]{\textcolor{codecomment}{#1}}}%
-  \@ifundefined{AnnotationTok}{}{\renewcommand{\AnnotationTok}[1]{\textcolor{codecomment}{#1}}}%
-  \@ifundefined{InformationTok}{}{\renewcommand{\InformationTok}[1]{\textcolor{codegreen}{#1}}}%
-  \@ifundefined{PreprocessorTok}{}{\renewcommand{\PreprocessorTok}[1]{\textcolor{codepink}{#1}}}%
-  \@ifundefined{RegionMarkerTok}{}{\renewcommand{\RegionMarkerTok}[1]{\textcolor{codecomment}{\textbf{#1}}}}%
-  \@ifundefined{WarningTok}{}{\renewcommand{\WarningTok}[1]{\textcolor{codepink}{\textbf{#1}}}}%
-  \@ifundefined{AlertTok}{}{\renewcommand{\AlertTok}[1]{\textcolor{codepink}{\textbf{#1}}}}%
-  \@ifundefined{ErrorTok}{}{\renewcommand{\ErrorTok}[1]{\textcolor{codepink}{\textbf{#1}}}}%
+  \@ifundefined{KeywordTok}{}{\renewcommand{\KeywordTok}[1]{\textcolor{codekeyword}{#1}}}%
+  \@ifundefined{ControlFlowTok}{}{\renewcommand{\ControlFlowTok}[1]{\textcolor{codekeyword}{#1}}}%
+  \@ifundefined{OtherTok}{}{\renewcommand{\OtherTok}[1]{\textcolor{codeoperator}{#1}}}%
+  \@ifundefined{OperatorTok}{}{\renewcommand{\OperatorTok}[1]{\textcolor{codeoperator}{#1}}}%
+  \@ifundefined{SpecialCharTok}{}{\renewcommand{\SpecialCharTok}[1]{\textcolor{codeoperator}{#1}}}%
+  \@ifundefined{AttributeTok}{}{\renewcommand{\AttributeTok}[1]{\textcolor{codeforeground}{\textit{#1}}}}%
+  \@ifundefined{VariableTok}{}{\renewcommand{\VariableTok}[1]{\textcolor{codeforeground}{#1}}}%
+  \@ifundefined{BuiltInTok}{}{\renewcommand{\BuiltInTok}[1]{\textcolor{codefunction}{#1}}}%
+  \@ifundefined{ExtensionTok}{}{\renewcommand{\ExtensionTok}[1]{\textcolor{codefunction}{#1}}}%
+  \@ifundefined{ImportTok}{}{\renewcommand{\ImportTok}[1]{\textcolor{codekeyword}{#1}}}%
+  \@ifundefined{PreprocessorTok}{}{\renewcommand{\PreprocessorTok}[1]{\textcolor{codekeyword}{#1}}}%
+  \@ifundefined{StringTok}{}{\renewcommand{\StringTok}[1]{\textcolor{codestring}{#1}}}%
+  \@ifundefined{CharTok}{}{\renewcommand{\CharTok}[1]{\textcolor{codestring}{#1}}}%
+  \@ifundefined{VerbatimStringTok}{}{\renewcommand{\VerbatimStringTok}[1]{\textcolor{codestring}{#1}}}%
+  \@ifundefined{SpecialStringTok}{}{\renewcommand{\SpecialStringTok}[1]{\textcolor{codestring}{#1}}}%
+  \@ifundefined{DecValTok}{}{\renewcommand{\DecValTok}[1]{\textcolor{codevalue}{#1}}}%
+  \@ifundefined{FloatTok}{}{\renewcommand{\FloatTok}[1]{\textcolor{codevalue}{#1}}}%
+  \@ifundefined{BaseNTok}{}{\renewcommand{\BaseNTok}[1]{\textcolor{codevalue}{#1}}}%
+  % the L / i suffix of 10L and 3i belongs with the number
+  \@ifundefined{DataTypeTok}{}{\renewcommand{\DataTypeTok}[1]{\textcolor{codevalue}{#1}}}%
+  \@ifundefined{ConstantTok}{}{\renewcommand{\ConstantTok}[1]{\textcolor{codevalue}{\textbf{#1}}}}%
+  \@ifundefined{CommentTok}{}{\renewcommand{\CommentTok}[1]{\CodeCommentToken{#1}}}%
+  \@ifundefined{CommentVarTok}{}{\renewcommand{\CommentVarTok}[1]{\textcolor{codevalue}{\textbf{#1}}}}%
+  \@ifundefined{DocumentationTok}{}{\renewcommand{\DocumentationTok}[1]{\textcolor{codecomment}{\textit{#1}}}}%
+  \@ifundefined{AnnotationTok}{}{\renewcommand{\AnnotationTok}[1]{\textcolor{codevalue}{\textbf{#1}}}}%
+  \@ifundefined{InformationTok}{}{\renewcommand{\InformationTok}[1]{\textcolor{codecomment}{#1}}}%
+  \@ifundefined{RegionMarkerTok}{}{\renewcommand{\RegionMarkerTok}[1]{\textcolor{codesection}{\textbf{#1}}}}%
+  \@ifundefined{WarningTok}{}{\renewcommand{\WarningTok}[1]{\textcolor{codekeyword}{\textbf{#1}}}}%
+  \@ifundefined{AlertTok}{}{\renewcommand{\AlertTok}[1]{\textcolor{codekeyword}{\textbf{#1}}}}%
+  \@ifundefined{ErrorTok}{}{\renewcommand{\ErrorTok}[1]{\textcolor{codekeyword}{\textbf{#1}}}}%
 }
 \makeatother
 

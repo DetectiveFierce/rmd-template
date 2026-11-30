@@ -78,21 +78,33 @@ Zed users can run the `Knit Current Rmd` task. VS Code users can run the `Knit` 
 - Display math spacing.
 - Table spacing.
 - Section formatting.
-- Hate of Nature Light syntax highlighting for code chunks.
+- Hate of Nature syntax highlighting for R code chunks, matching the RStudio theme.
 
-The code chunks adapt the supplied Hate of Nature reference to the existing warm cream background (`#FCF9EC`). Lime green carries identifiers, named arguments, and operators; copper distinguishes ordinary function calls; magenta marks keywords, rose marks punctuation, gold marks strings, and violet marks constants. Footnote-sized code and the document's other colors are preserved.
+Code chunks use the light variant of the Hate of Nature R scheme on the warm cream background (`#FCF9EC`). The roles match the Hate of Nature RStudio theme, so a chunk reads the same in the editor and in the PDF. Every color has at least 4:1 contrast on the page.
 
-| Syntax role | Color |
-|---|---|
-| Identifiers, named arguments, and operators | Lime green `#6D9F18` |
-| Ordinary function calls | Copper `#C47732` |
-| Comments and documentation | Muted olive `#7D8D58` |
-| Keywords, control flow, `stop`, and `return` | Magenta `#DF1964` |
-| Parentheses, brackets, and braces | Rose `#D75A80` |
-| Strings and characters | Gold `#A38B13` |
-| Numbers and constants | Violet `#9363CC`, bold |
+| Syntax role | Example | Color |
+|---|---|---|
+| Identifiers | `out`, `data` | Green `#4E7A0C` |
+| Function calls and definitions | `mutate()`, `fit <- function` | Copper `#A8500A` |
+| Keywords and control calls | `if`, `function`, `return`, `stop`, `library` | Magenta `#C8135A` |
+| Operators | `<-`, `\|>`, `%>%`, `%in%`, `$`, `~` | Rose `#B23E6A` |
+| Named arguments | `weights = w` | Green `#4E7A0C`, italic |
+| Strings | `"a"` | Gold `#8A6F00` |
+| Numbers | `2.5`, `10L`, `3i` | Violet `#7A4CC0` |
+| Constants | `TRUE`, `NULL`, `NA`, `Inf` | Violet `#7A4CC0`, bold |
+| Comments | `# note` | Olive `#6F7F4A`, italic |
+| Section headers | `# Diagnostics ----` | Dark green `#3F6A00`, bold |
+| Roxygen tags, TODO/FIXME | `@param`, `TODO` | Violet bold, magenta bold |
+| Brackets | `( [ {` | Rainbow by nesting depth, 7 levels |
+| Commas and semicolons | `, ;` | Muted olive `#7F8F5E` |
 
-Pandoc determines token categories. The shared configuration also colors punctuation within plain tokens, so R's brackets follow the reference palette.
+Pandoc's R tokenizer decides the token categories, and `lib/config.tex` refines them in three ways:
+
+- **Within code tokens:** brackets get rainbow colors by nesting depth, commas get their own color, and a name followed by `<- function` gets the function color.
+- **Function calls:** calls that RStudio treats as keywords (`return`, `stop`, `library`, `tryCatch`, and others) use the keyword color.
+- **Comments:** roxygen tags, TODO/FIXME, and `# Title ----` section headers stand out.
+
+The old color names (`codegreen`, `codepink`, `codegold`, `codepurple`, `codecopper`) still work as aliases.
 
 Preview rendered with the shared LaTeX configuration:
 
