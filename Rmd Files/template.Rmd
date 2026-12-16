@@ -1,13 +1,10 @@
 ---
-title: ""
-author: ""
+title: "TITLE title Title TiTlE tItLe TItLE tiTlE"
+author: "Annie Lytics"
 output:
   pdf_document:
     includes:
       in_header: "../lib/in_header.tex"
-header-includes:
-  - \renewcommand{\mytitle}{TITLE title Title TiTlE tItLe TItLE tiTlE}
-  - \renewcommand{\myauthor}{Annie Lytics}
 knit: (function(input, encoding) {source("../knit/knit.R"); knit(input)})
 ---
 \thispagestyle{firstpage}

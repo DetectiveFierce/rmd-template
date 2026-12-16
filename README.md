@@ -10,10 +10,11 @@ This repository is a small R Markdown template for polished PDF notes, homework,
 4. Set the document title and author in the YAML header:
 
 ```yaml
-header-includes:
-  - \renewcommand{\mytitle}{Your Title}
-  - \renewcommand{\myauthor}{Your Name}
+title: "Your Title"
+author: "Your Name"
 ```
+
+The template hides pandoc's default title block and passes these values to `\mytitle` and `\myauthor`, which the page header and the opening `\UNsection{\mytitle}` use. A list of authors is joined with commas.
 
 5. Knit the document.
 
@@ -64,7 +65,7 @@ Zed users can run the `Knit Current Rmd` task. VS Code users can run the `Knit` 
 
 `lib/commands.tex` contains custom authoring tools:
 
-- `\mytitle` and `\myauthor` metadata commands.
+- `\mytitle` and `\myauthor` metadata commands, filled from the YAML `title` and `author` fields.
 - `\UNsection`, `\UNsubsection`, and `\multiheading` heading helpers.
 - `\highlight{...}` for green emphasized text.
 - `\mathbox{color}{...}` for boxed display math.

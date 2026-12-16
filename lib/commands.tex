@@ -18,6 +18,18 @@
 \newcommand{\mytitle}{TITLE PLACEHOLDER}
 \newcommand{\myauthor}{AUTHOR PLACEHOLDER}
 
+% Take the Rmd YAML title/author (pandoc's \title/\author) into \mytitle and
+% \myauthor, and suppress the default \maketitle block. Empty fields keep the
+% values above (or any \renewcommand made in the document).
+\makeatletter
+\def\@title{}\def\@author{}
+\AtBeginDocument{%
+  \ifx\@title\@empty\else\let\mytitle\@title\fi
+  \ifx\@author\@empty\else\renewcommand{\and}{\unskip, }\let\myauthor\@author\fi
+  \let\maketitle\relax
+}
+\makeatother
+
 % TikZ helpers
 \newcommand{\tikzmark}[1]{\tikz[remember picture, baseline] \node (#1) {};}
 
